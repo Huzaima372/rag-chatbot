@@ -1,0 +1,11 @@
+{
+  "name": "medirag-frontend",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Static responsive chat UI for the MediRAG backend",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "dev": "npx --yes serve -l 5500 ."
+  },
+  "engines": { "node": ">=18" }
+}

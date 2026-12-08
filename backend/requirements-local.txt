@@ -1,0 +1,4 @@
+# Hugging Face Spaces (Docker): everything above + local embeddings on CPU.
+# torch (CPU build) is installed separately in the Dockerfile to keep the image small.
+-r requirements.txt
+sentence-transformers>=3.0

@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>MediRAG — Chat with your documents</title>
+  <meta name="description" content="AI medical assistant with retrieval-augmented generation. Upload any document and ask questions about it." />
+  <meta name="theme-color" content="#0e8a74" />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <script>
+    // apply saved theme before paint to avoid a flash
+    try { const t = localStorage.getItem("medirag-theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
+</head>
+<body>
+  <div class="app" id="app">
+    <!-- ============ Sidebar ============ -->
+    <aside class="sidebar" id="sidebar" aria-label="Documents and settings">
+      <div class="sidebar__head">
+        <a class="brand" href="./" aria-label="MediRAG home">
+          <span class="brand__mark" aria-hidden="true">
+            <svg viewBox="0 0 32 32"><rect x="2" y="2" width="28" height="28" rx="9" fill="currentColor"/><path d="M16 9v14M9 16h14" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/></svg>
+          </span>
+          <span class="brand__text">Medi<b>RAG</b></span>
+        </a>
+        <button class="icon-btn only-mobile" id="closeSidebar" aria-label="Close panel">
+          <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+
+      <button class="btn btn--ghost btn--block" id="newChatBtn">
+        <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+        New chat
+      </button>
+
+      <section class="panel">
+        <h2 class="panel__title">Your files</h2>
+        <label class="dropzone" id="dropzone" tabindex="0">
+          <input type="file" id="fileInput" multiple hidden
+            accept=".pdf,.docx,.txt,.md,.markdown,.csv,.tsv,.json,.html,.htm,.xlsx,.pptx,.log,.rtf,.xml" />
+          <span class="dropzone__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>
+          </span>
+          <span class="dropzone__title">Drop files or <u>browse</u></span>
+          <span class="dropzone__hint" id="uploadHint">PDF, Word, Excel, PowerPoint, CSV, TXT… up to 20 MB</span>
+        </label>
+        <ul class="doc-list" id="docList" aria-live="polite"></ul>
+        <p class="empty-note" id="docEmpty">No files yet. Upload a report, paper or notes and ask about it.</p>
+      </section>
+
+      <section class="panel">
+        <h2 class="panel__title">Search in</h2>
+        <label class="switch">
+          <input type="checkbox" id="useFiles" checked />
+          <span class="switch__track"><span class="switch__thumb"></span></span>
+          <span class="switch__label">My uploaded files</span>
+        </label>
+        <label class="switch" id="kbSwitch">
+          <input type="checkbox" id="useKb" checked />
+          <span class="switch__track"><span class="switch__thumb"></span></span>
+          <span class="switch__label" id="kbLabel">Built-in knowledge base</span>
+        </label>
+      </section>
+
+      <div class="sidebar__foot">
+        <div class="status" id="status">
+          <span class="status__dot"></span>
+          <span class="status__text">Connecting…</span>
+        </div>
+        <button class="icon-btn" id="themeBtn" aria-label="Toggle dark mode" title="Toggle theme">
+          <svg class="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+          <svg class="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/></svg>
+        </button>
+      </div>
+    </aside>
+    <div class="backdrop" id="backdrop" hidden></div>
+
+    <!-- ============ Main ============ -->
+    <main class="main">
+      <header class="topbar">
+        <button class="icon-btn only-mobile" id="openSidebar" aria-label="Open files panel">
+          <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+        </button>
+        <div class="topbar__title">
+          <span class="only-mobile brand__text">Medi<b>RAG</b></span>
+          <span class="topbar__scope" id="scopeLabel">Ask about your documents</span>
+        </div>
+        <button class="icon-btn only-mobile" id="newChatBtnTop" aria-label="New chat">
+          <svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg>
+        </button>
+      </header>
+
+      <div class="chat" id="chat" role="log" aria-live="polite">
+        <section class="welcome" id="welcome">
+          <div class="welcome__badge" aria-hidden="true">
+            <svg viewBox="0 0 48 48"><path d="M24 41s-15-8.6-15-20.2A8.3 8.3 0 0124 15.6a8.3 8.3 0 0115 5.2C39 32.4 24 41 24 41z"/><path d="M12 24h7l3-5 4 10 3-5h7"/></svg>
+          </div>
+          <h1>How can I help you today?</h1>
+          <p>Upload a medical report, research paper or any document — then ask questions. Answers come with citations to the exact passages.</p>
+          <div class="suggestions" id="suggestions"></div>
+        </section>
+        <div class="messages" id="messages"></div>
+      </div>
+
+      <form class="composer" id="composer" autocomplete="off">
+        <div class="composer__box">
+          <button type="button" class="icon-btn composer__attach" id="attachBtn" aria-label="Attach files" title="Attach files">
+            <svg viewBox="0 0 24 24"><path d="M21.4 11.1l-9.2 9.2a6 6 0 01-8.5-8.5l9.2-9.2a4 4 0 015.7 5.7l-9.2 9.2a2 2 0 01-2.8-2.8l8.5-8.5"/></svg>
+          </button>
+          <textarea id="input" rows="1" placeholder="Ask a question about your files…" aria-label="Message" maxlength="4000"></textarea>
+          <button type="submit" class="send-btn" id="sendBtn" aria-label="Send" disabled>
+            <svg class="i-send" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            <svg class="i-stop" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2"/></svg>
+          </button>
+        </div>
+        <p class="composer__note">MediRAG can make mistakes and is not a substitute for professional medical advice.</p>
+      </form>
+    </main>
+  </div>
+
+  <div class="drop-overlay" id="dropOverlay" hidden>
+    <div class="drop-overlay__inner">
+      <svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>
+      <strong>Drop to upload</strong>
+      <span>The assistant will read the file so you can ask about it</span>
+    </div>
+  </div>
+
+  <div class="toasts" id="toasts" aria-live="assertive"></div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
