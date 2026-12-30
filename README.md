@@ -139,6 +139,13 @@ uvicorn app.main:app --reload --port 7860
 To run the standalone frontend against it: set `API_BASE_URL: "http://localhost:7860"`
 in `frontend/config.js`, then `cd frontend && npx serve -l 5500 .`
 
+## Check an answer against its source
+
+Try a short test document with two similar dates and ask which one is the deadline.
+Open the cited passage and check that it names the right event. Then ask about an
+event the document never mentions. The assistant should flag missing evidence.
+For a repeatable review, see [how to test RAG answers and citations](https://aneeqorax.site/blog/test-rag-chatbot-answers/).
+
 ## Troubleshooting
 
 - **"Server unreachable"**: check `API_BASE_URL` (no trailing slash) and open
